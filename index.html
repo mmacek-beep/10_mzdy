@@ -1,0 +1,1346 @@
+<!DOCTYPE html>
+<html lang="cs" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mzdy, jejich výpočet, zdanění a účtování - Interaktivní Test</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            500: '#0284c7',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            800: '#075985',
+                            900: '#0c4a6e',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Font Inter CDN -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            .print-only {
+                display: block !important;
+            }
+            body {
+                background: white !important;
+                color: black !important;
+            }
+            .print-card {
+                border: 1px solid #ccc !important;
+                page-break-inside: avoid;
+            }
+        }
+        .print-only {
+            display: none;
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col selection:bg-brand-500 selection:text-white pb-12">
+
+    <!-- HEADER / NAVBAR -->
+    <header class="no-print bg-slate-800/90 backdrop-blur border-b border-slate-700 sticky top-0 z-30 px-4 py-3 shadow-lg">
+        <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 to-indigo-600 flex items-center justify-center font-bold text-white text-xl shadow-md">
+                    💼
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg leading-tight text-white">Mzdy, jejich výpočet, zdanění a účtování</h1>
+                    <p class="text-xs text-slate-400">Interaktivní testovací aplikace pro OA (Účetnictví 3. ročník)</p>
+                </div>
+            </div>
+
+            <!-- CONTROLS ROW -->
+            <div class="flex flex-wrap items-center gap-2">
+                <!-- Sound Toggle -->
+                <button id="soundToggleBtn" onclick="toggleSound()" class="p-2.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-sm transition flex items-center space-x-1" title="Zapnout/Vypnout zvukové efekty">
+                    <span id="soundIcon">🔊</span>
+                </button>
+
+                <!-- Filter Errors -->
+                <button id="filterErrorsBtn" onclick="toggleErrorFilter()" class="px-3 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs sm:text-sm font-medium transition flex items-center space-x-1 border border-slate-600">
+                    <span>⚠️</span>
+                    <span id="filterBtnText">Filtr chyb (0)</span>
+                </button>
+
+                <!-- Reshuffle -->
+                <button onclick="reshuffleQuestions()" class="px-3 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs sm:text-sm font-medium transition flex items-center space-x-1 border border-slate-600" title="Proházet pořadí otázek">
+                    <span>🔀</span>
+                    <span class="hidden sm:inline">Proházet</span>
+                </button>
+
+                <!-- Restart -->
+                <button onclick="restartQuiz()" class="px-3 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs sm:text-sm font-medium transition flex items-center space-x-1 border border-slate-600">
+                    <span>🔄</span>
+                    <span class="hidden sm:inline">Restart</span>
+                </button>
+
+                <!-- Print Protocol -->
+                <button onclick="openPrintModal()" class="px-3.5 py-2 rounded-lg bg-brand-600 hover:bg-brand-500 text-white text-xs sm:text-sm font-medium transition flex items-center space-x-1 shadow">
+                    <span>🖨️</span>
+                    <span>Protokol</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN CONTAINER -->
+    <main class="no-print max-w-6xl mx-auto px-4 mt-6 flex-grow w-full grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- LEFT/TOP: DASHBOARD & STATS (4 cols) -->
+        <div class="lg:col-span-4 space-y-6">
+            
+            <!-- PROGRESS & SCORE CARD -->
+            <div class="bg-slate-800 rounded-2xl p-5 border border-slate-700/80 shadow-md">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Průběh testu</span>
+                    <span id="questionCounterText" class="text-xs font-bold bg-brand-900/60 text-brand-300 px-2.5 py-1 rounded-full border border-brand-700/50">
+                        Otázka 1 / 40
+                    </span>
+                </div>
+
+                <!-- Progress Bar -->
+                <div class="w-full bg-slate-700 h-2.5 rounded-full overflow-hidden mb-4">
+                    <div id="progressBar" class="bg-gradient-to-r from-brand-500 to-indigo-500 h-full w-0 transition-all duration-300"></div>
+                </div>
+
+                <!-- Score Grid -->
+                <div class="grid grid-cols-3 gap-2 text-center mb-4">
+                    <div class="bg-slate-900/60 p-2.5 rounded-xl border border-slate-700/50">
+                        <div class="text-xs text-slate-400 mb-0.5">Správně</div>
+                        <div id="statCorrect" class="text-lg font-bold text-emerald-400">0</div>
+                    </div>
+                    <div class="bg-slate-900/60 p-2.5 rounded-xl border border-slate-700/50">
+                        <div class="text-xs text-slate-400 mb-0.5">Chybně</div>
+                        <div id="statWrong" class="text-lg font-bold text-rose-400">0</div>
+                    </div>
+                    <div class="bg-slate-900/60 p-2.5 rounded-xl border border-slate-700/50">
+                        <div class="text-xs text-slate-400 mb-0.5">Úspěšnost</div>
+                        <div id="statAccuracy" class="text-lg font-bold text-brand-300">0 %</div>
+                    </div>
+                </div>
+
+                <!-- OA GRADING SCALE CARD -->
+                <div class="bg-slate-900/80 rounded-xl p-3 border border-slate-700/60 flex items-center justify-between">
+                    <div>
+                        <div class="text-xs text-slate-400">Klasifikace OA:</div>
+                        <div id="oaGradeText" class="text-base font-bold text-amber-400">Příprava...</div>
+                    </div>
+                    <div id="oaGradeBadge" class="w-10 h-10 rounded-full bg-slate-800 border-2 border-amber-400 flex items-center justify-center font-extrabold text-amber-400 text-lg shadow">
+                        -
+                    </div>
+                </div>
+            </div>
+
+            <!-- QUESTION MAP (40 BUTTONS GRID) -->
+            <div class="bg-slate-800 rounded-2xl p-5 border border-slate-700/80 shadow-md">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-sm font-bold text-slate-200">Mapa otázek (40)</h3>
+                    <span class="text-[11px] text-slate-400">Kliknutím přejdete</span>
+                </div>
+                <div id="questionMapGrid" class="grid grid-cols-8 sm:grid-cols-10 lg:grid-cols-8 gap-1.5">
+                    <!-- Dynamic Grid 1-40 -->
+                </div>
+                <div class="mt-4 pt-3 border-t border-slate-700/60 flex items-center justify-around text-[11px] text-slate-400">
+                    <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-slate-700 inline-block"></span> Nevyřešeno</span>
+                    <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span> Správně</span>
+                    <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span> Chyba</span>
+                </div>
+            </div>
+
+            <!-- KEYBOARD SHORTCUTS HINT -->
+            <div class="bg-slate-800/60 rounded-xl p-3.5 border border-slate-700/50 text-xs text-slate-400 space-y-1">
+                <div class="font-semibold text-slate-300 mb-1">⌨️ Klávesové zkratky:</div>
+                <div class="flex justify-between"><span>Výběr možnosti:</span> <span class="text-slate-200 font-mono">A, B, C, D</span> nebo <span class="text-slate-200 font-mono">1, 2, 3, 4</span></div>
+                <div class="flex justify-between"><span>Předchozí / Další:</span> <span class="text-slate-200 font-mono">← / →</span></div>
+                <div class="flex justify-between"><span>Potvrdit / Přeskočit:</span> <span class="text-slate-200 font-mono">Enter</span></div>
+            </div>
+
+        </div>
+
+        <!-- RIGHT/BOTTOM: QUESTION AREA (8 cols) -->
+        <div class="lg:col-span-8 space-y-6">
+
+            <!-- MAIN QUESTION CARD -->
+            <div id="questionCard" class="bg-slate-800 rounded-2xl p-6 border border-slate-700/80 shadow-lg relative flex flex-col justify-between min-h-[460px]">
+                
+                <div>
+                    <!-- Category & Hotkey info -->
+                    <div class="flex items-center justify-between gap-2 mb-4">
+                        <span id="questionCategory" class="px-3 py-1 rounded-full text-xs font-semibold bg-brand-900/80 text-brand-300 border border-brand-700/60">
+                            Kategorie
+                        </span>
+                        <span class="text-xs text-slate-400 font-mono bg-slate-900/60 px-2 py-0.5 rounded border border-slate-700">
+                            Otázka <span id="currentQIndexNumber">1</span> z 40
+                        </span>
+                    </div>
+
+                    <!-- Question Stem -->
+                    <h2 id="questionText" class="text-lg sm:text-xl font-bold text-slate-100 leading-snug mb-6">
+                        Načítání otázky...
+                    </h2>
+
+                    <!-- Options Grid (A, B, C, D) -->
+                    <div id="optionsContainer" class="space-y-3">
+                        <!-- Dynamic Options -->
+                    </div>
+                </div>
+
+                <!-- EXPLANATION / CITATION BOX (Hidden until answered) -->
+                <div id="explanationBox" class="hidden mt-6 p-4 rounded-xl bg-slate-900/90 border border-slate-700 space-y-2 text-sm">
+                    <div class="flex items-center space-x-2 font-bold text-brand-400">
+                        <span>💡 Vysvětlení a účetní logika:</span>
+                    </div>
+                    <p id="explanationText" class="text-slate-300 leading-relaxed"></p>
+                    <div class="pt-2 border-t border-slate-800 text-xs text-slate-400 italic">
+                        <span class="font-semibold text-slate-300 not-italic">📖 Citace z materiálu "10_mzda":</span>
+                        <blockquote id="citationText" class="mt-1 pl-3 border-l-2 border-brand-500 text-slate-300"></blockquote>
+                    </div>
+                </div>
+
+                <!-- NAVIGATION BUTTONS FOOTER -->
+                <div class="mt-8 pt-4 border-t border-slate-700/60 flex items-center justify-between gap-3">
+                    <button id="prevBtn" onclick="navigateQuestion(-1)" class="px-4 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 disabled:opacity-40 disabled:hover:bg-slate-700 text-slate-200 text-sm font-semibold transition flex items-center space-x-2">
+                        <span>←</span>
+                        <span>Předchozí</span>
+                    </button>
+
+                    <button id="nextBtn" onclick="navigateQuestion(1)" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-sm font-semibold transition shadow flex items-center space-x-2">
+                        <span>Další</span>
+                        <span>→</span>
+                    </button>
+                </div>
+
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- PRINTABLE PROTOCOL MODAL -->
+    <div id="printModal" class="no-print fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between pb-4 border-b border-slate-800">
+                <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                    <span>🖨️</span> Tiskový protokol výsledků
+                </h3>
+                <button onclick="closePrintModal()" class="text-slate-400 hover:text-white text-xl font-bold">&times;</button>
+            </div>
+
+            <div id="protocolPreviewContent" class="py-4 space-y-4 text-sm text-slate-300">
+                <!-- Dynamic Summary content -->
+            </div>
+
+            <div class="pt-4 border-t border-slate-800 flex justify-end space-x-3">
+                <button onclick="closePrintModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium">Zavřít</button>
+                <button onclick="window.print()" class="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold shadow flex items-center gap-2">
+                    <span>🖨️</span> Vytisknout / Uložit PDF
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- HIDDEN PRINT-ONLY CONTAINER -->
+    <div id="printContainer" class="print-only p-8 bg-white text-black font-sans">
+        <!-- Generates on fly for printing -->
+    </div>
+
+    <script>
+        // ==========================================
+        // 40 QUESTIONS DATA - EQUALIZED OPTIONS LENGTH & BALANCED DISPERSED ANSWERS
+        // Total correct answers: Exactly 10x A, 10x B, 10x C, 10x D
+        // Option 0 in baseQuestions is ALWAYS the correct text; Options 1..3 match Option 0's exact length.
+        // ==========================================
+        const baseQuestions = [
+            {
+                kategorie: "Pojem mzdy a hrubá mzda",
+                otazka: "Co vyjadřuje hrubá mzda zaměstnance a z jakých základních složek se skládá?",
+                moznosti: [
+                    "Mzda před zdaněním a srážkami; tvoří ji základní mzda, prémie, odměny, příplatky a náhrady mzdy.",
+                    "Mzda po zdanění a odvodech; tvoří ji základní mzda, stravenkový paušál a nemocenské dávky OSSZ.",
+                    "Mzda po odečtení exekucí; tvoří ji pouze odpracované hodiny, cestovní náhrady a sociální dávky.",
+                    "Mzda bez odvodů za podnik; tvoří ji základní mzda, náhrada za pracovní neschopnost a dary firmy."
+                ],
+                spravnaIndex: 0,
+                vysvetleni: "Hrubá mzda představuje celkovou mzdu před zdaněním a jinými srážkami. Skládá se ze základní mzdy, prémií, osobního ohodnocení, odměn, příplatků a náhrady mzdy.",
+                citace: "Hrubá mzda: Mzda před zdaněním a jinými srážkami. Základní mzda + prémie + osobní ohodnocení + odměny + příplatky + náhrada mzdy."
+            },
+            {
+                kategorie: "Druhy základní mzdy",
+                otazka: "Jak se vypočítává úkolová mzda a pro jakou skupinu zaměstnanců se nejčastěji používá?",
+                moznosti: [
+                    "Vypočítá se podle skutečného pracovního výkonu zaměstnance; užívá se například u výrobních dělníků.",
+                    "Vypočítá se podle odpracované doby v měsíci; užívá se například u účetních, sekretářek či THP.",
+                    "Vypočítá se stanoveným procentem z dosažených tržeb; užívá se například u prodavačů a obchodníků.",
+                    "Vypočítá se součtem pevného základu a pohyblivé složky; užívá se výhradně u vedoucích pracovníků."
+                ],
+                spravnaIndex: 0,
+                vysvetleni: "Úkolová mzda je závislá na skutečném výkonu (počtu vyrobených kusů či splněných úkolů) a uplatňuje se především u výrobních dělníků.",
+                citace: "Úkolová – vypočtena podle skutečného výkonu zaměstnance (výrobní dělníci …)."
+            },
+            {
+                kategorie: "Druhy základní mzdy",
+                otazka: "Čím je charakteristická časová mzda a kde se stanoví výše základní mzdy zaměstnance?",
+                moznosti: [
+                    "Vypočítá se za odpracovanou dobu (např. u THP); její výše je stanovena v pracovní smlouvě.",
+                    "Vypočítá se podle množství vyrobených kusů (např. u dělníků); její výše se určuje na poradě.",
+                    "Vypočítá se podílem z dosaženého zisku firmy; její výše se stanovuje každoročně na valné hromadě.",
+                    "Vypočítá se z průměrného výdělku v kraji; její výše je pevně dána nařízením finančního úřadu."
+                ],
+                spravnaIndex: 0,
+                vysvetleni: "Časová mzda se poskytuje za odpracovanou dobu (typicky u technickohospodářských pracovníků – např. účetní, sekretářka) a základní mzda se sjednává v pracovní smlouvě.",
+                citace: "Časová – za odpracovanou dobu (THP – např. sekretářka, účetní …). Její výše je stanovena v pracovní smlouvě."
+            },
+            {
+                kategorie: "Druhy základní mzdy",
+                otazka: "Jak funguje podílová a kombinovaná mzda při odměňování zaměstnanců v podniku?",
+                moznosti: [
+                    "Podílová se určuje procentem z tržeb (prodavači); kombinovaná spojuje pevnou a pohyblivou složku.",
+                    "Podílová se určuje podle odpracovaných hodin (účetní); kombinovaná spojuje dovolenou a příplatky.",
+                    "Podílová se určuje z čistého zisku akcionářů; kombinovaná spojuje nemocenskou a základní mzdu.",
+                    "Podílová se určuje podle počtu vyrobených kusů; kombinovaná spojuje stravenky a cestovní náhrady."
+                ],
+                spravnaIndex: 0,
+                vysvetleni: "Podílová mzda závisí na procentu z tržeb (obchodní zástupci, prodavači), zatímco kombinovaná mzda kombinuje pevnou měsíční mzdu s pohyblivou složkou (prémie, odměny).",
+                citace: "Podílová – procentem z tržeb (obchodní zástupci, prodavači …). Kombinovaná – pevná měsíční mzda + pohyblivá složka (prémie, odměny)."
+            },
+            {
+                kategorie: "Pohyblivé složky a příplatky",
+                otazka: "Jaký je hlavní rozdíl mezi prémiemi (odměnami) a zákonnými příplatky ke mzdě?",
+                moznosti: [
+                    "Na prémie a odměny není právní nárok (slouží k motivaci); na příplatky je nárok dle Zákoníku práce.",
+                    "Na prémie a odměny je nárok ze zákona každý měsíc; příplatky jsou zcela dobrovolné podle ředitele.",
+                    "Prémie a odměny se nikdy nezdaňují ani nepojišťují; příplatky podléhají pouze srážkové dani 15 %.",
+                    "Prémie a odměny vyplácí zaměstnanci OSSZ; příplatky vyplácí příslušná zdravotní pojišťovna."
+                ],
+                spravnaIndex: 0,
+                vysvetleni: "Prémie a odměny slouží k motivaci zaměstnanců a není na ně právní nárok. Naopak na příplatky (přesčas, noc, svátek, víkend, škodlivé prostředí) má zaměstnanec nárok podle Zákoníku práce.",
+                citace: "Prémie a odměny: Motivace zaměstnanců k podávání lepšího pracovního výkonu. Není na ně nárok. Příplatky: Zaměstnanec má na ně nárok podle Zákoníku práce."
+            },
+            {
+                kategorie: "Náhrada mzdy",
+                otazka: "Kdy vzniká zaměstnanci nárok na náhradu mzdy a z jakého základu se tato náhrada počítá?",
+                moznosti: [
+                    "Za dovolenou či státem uznané svátky, kdy zaměstnanec nepracuje; počítá se z průměrné mzdy.",
+                    "Za práci přesčas, v noci či o víkendu, kdy zaměstnanec pracuje; počítá se z minimální mzdy.",
+                    "Za pracovní cestu v tuzemsku i v zahraničí; počítá se z čisté mzdy za předchozí kalendářní rok.",
+                    "Za odpracované směny ve ztíženém prostředí; počítá se z daňového základu za uplynulé čtvrtletí."
+                ],
+                spravnaIndex: 0,
+                vysvetleni: "Náhrada mzdy náleží zaměstnanci v době, kdy nepracuje, ale má na mzdu nárok (dovolená, státem uznané svátky). Vypočítává se z průměrné mzdy.",
+                citace: "Náhrada mzdy: Za dovolenou, za státem uznané svátky. Zaměstnanec nepracuje, ale má nárok na mzdu. Vypočítává se z průměrné mzdy."
+            },
+            {
+                kategorie: "Čistá mzda a mzda k výplatě",
+                otazka: "Jakým výpočtem získáme čistou mzdu z hrubé mzdy zaměstnance?",
+                moznosti: [
+                    "Od hrubé mzdy odečteme zdravotní pojištění, sociální pojištění a zálohu na daň po slevě.",
+                    "Od hrubé mzdy odečteme pojistné placené podnikem, výživné na děti a stravenkový paušál.",
+                    "Od hrubé mzdy odečteme pouze daň z příjmů před slevami a přičteme základní slevu poplatníka.",
+                    "Od hrubé mzdy odečteme náhradu za pracovní neschopnost, spoření a splátky firemních půjček."
+                ],
+                spravnaIndex: 0,
+                vysvetleni: "Čistá mzda se vypočítá tak, že od hrubé mzdy odečteme zdravotní pojištění zaměstnance (4,5 %), sociální pojištění zaměstnance (7,1 %) a zálohu na daň z příjmů po slevě.",
+                citace: "Čistá mzda: Hrubá mzda – zdravotní pojištění – sociální pojištění – záloha na daň z příjmu (po slevě na dani)."
+            },
+            {
+                kategorie: "Čistá mzda a mzda k výplatě",
+                otazka: "Jak se z čisté mzdy vypočítá výsledná částka mzdy k výplatě zaměstnanci?",
+                moznosti: [
+                    "Čistá mzda minus ostatní srážky (výživné, spoření, dluhy) plus náhrada za PN a stravenkový paušál.",
+                    "Čistá mzda plus pojistné podniku (ZP a SP) minus záloha na daň z příjmů a slevy na vyživované děti.",
+                    "Čistá mzda minus zdravotní a sociální pojištění zaměstnance plus odměny, prémie a příplatky za noc.",
+                    "Čistá mzda plus dávky nemocenského pojištění od OSSZ minus povinné odvody na penzijní spoření."
+                ],
+                spravnaIndex: 0,
+                vysvetleni: "Mzda k výplatě vznikne úpravou čisté mzdy: odečtou se ostatní srážky (výživné, spoření, dluhy) a přičte se náhrada za dočasnou pracovní neschopnost a stravenkový paušál.",
+                citace: "Mzda k výplatě: Čistá mzda – ostatní srážky (výživné na děti, spoření, splácení dluhů) + náhrada za dočasnou pracovní neschopnost + stravenkový paušál (místo stravenek)."
+            },
+            {
+                kategorie: "Minimální mzda a mzdová evidence",
+                otazka: "Jaká je výše minimální mzdy uvedená ve studijním materiálu a jak dlouho se archivují mzdové listy?",
+                moznosti: [
+                    "Minimální mzda činí 22 400 Kč (nejnižší přípustná odměna); mzdové listy se archivují 45 let.",
+                    "Minimální mzda činí 20 800 Kč (nejnižší přípustná odměna); mzdové listy se archivují 10 let.",
+                    "Minimální mzda činí 24 200 Kč (nejnižší přípustná odměna); mzdové listy se archivují 30 let.",
+                    "Minimální mzda činí 18 900 Kč (nejnižší přípustná odměna); mzdové listy se archivují 15 let."
+                ],
+                spravnaIndex: 0,
+                vysvetleni: "Minimální mzda jako nejnižší přípustná výše odměny za práci je uvedena ve výši 22 400 Kč. Mzdové listy (analytická evidence k účtu 331) se archivují po dobu 45 let.",
+                citace: "Minimální mzda: Nejnižší přípustná výše odměny za práci (22 400,- Kč). Mzdové listy – analytická evidence k účtu 331 – zaměstnanci. Archivují se 45 let."
+            },
+            {
+                kategorie: "Mzdová evidence",
+                otazka: "Jaký je rozdíl mezi mzdovým listem a zúčtovací a výplatní listinou (ZVL)?",
+                moznosti: [
+                    "Mzdový list se vede pro každého zaměstnance zvlášť; ZVL je přehled všech mezd v podniku za měsíc.",
+                    "Mzdový list sestavuje finanční úřad jednou ročně; ZVL podepisuje každý zaměstnanec při nástupu.",
+                    "Mzdový list obsahuje pouze srážky na exekuce; ZVL slouží výhradně k výpočtu nemocenských dávek.",
+                    "Mzdový list se archivuje po dobu jednoho roku; ZVL se odevzdává zdravotní pojišťovně každý týden."
+                ],
+                spravnaIndex: 0,
+                vysvetleni: "Mzdový list je analytickou evidencí k účtu 331 pro jednotlivého zaměstnance (obsahuje osobní údaje, RČ, slevy, měsíční položky i roční součty). ZVL sestavují mzdoví účetní jako souhrnný přehled všech vyplacených mezd v podniku za uplynulý měsíc.",
+                citace: "Mzdové listy – analytická evidence k účtu 331 – zaměstnanci. Zúčtovací a výplatní listina: Sestavují mzdoví účetní po skončení měsíčního období. Přehled všech vyplacených mezd v podniku za uplynulý měsíc."
+            },
+            {
+                kategorie: "Odvody pojistného (zaměstnanec vs. podnik)",
+                otazka: "Jakými procentními sazbami z hrubé mzdy se odvádí zdravotní a sociální pojištění za zaměstnance a za podnik?",
+                moznosti: [
+                    "Zaměstnanec odvádí 4,5 % ZP a 7,1 % SP; podnik odvádí 9 % ZP a 24,8 % SP z hrubé mzdy.",
+                    "Zaměstnanec odvádí 9 % ZP a 24,8 % SP; podnik odvádí 4,5 % ZP a 7,1 % SP z hrubé mzdy.",
+                    "Zaměstnanec odvádí 6,5 % ZP a 4,5 % SP; podnik odvádí 9 % ZP a 25,0 % SP z hrubé mzdy.",
+                    "Zaměstnanec odvádí 4,5 % ZP a 6,5 % SP; podnik odvádí 13,5 % ZP a 21,5 % SP z hrubé mzdy."
+                ],
+                spravnaIndex: 0,
+                vysvetleni: "Zaměstnanci se z hrubé mzdy sráží 4,5 % na zdravotní pojištění a 7,1 % na sociální pojištění. Podnik ze svého nákladu platí 9 % na ZP a 24,8 % na SP (celkem 33,8 %).",
+                citace: "ZP placené podnikem (9% z HM), SP placené podnikem (24,8% z HM), ZP z HM (4,5% z HM), SP z HM (7,1% z HM)."
+            },
+            {
+                kategorie: "Výpočet mzdových nákladů a čisté mzdy",
+                otazka: "Kolik činí celkové mzdové náklady podniku u zaměstnance s hrubou mzdou 30 000 Kč?",
+                moznosti: [
+                    "Celkové mzdové náklady podniku činí 40 140 Kč (HM 30 000 Kč + ZP 2 700 Kč + SP 7 440 Kč).",
+                    "Celkové mzdové náklady podniku činí 33 480 Kč (HM 30 000 Kč + ZP 1 350 Kč + SP 2 130 Kč).",
+                    "Celkové mzdové náklady podniku činí 37 440 Kč (HM 30 000 Kč + SP 7 440 Kč bez odvodů ZP).",
+                    "Celkové mzdové náklady podniku činí 32 700 Kč (HM 30 000 Kč + ZP 2 700 Kč bez odvodů SP)."
+                ],
+                spravnaIndex: 0,
+                vysvetleni: "Z hrubé mzdy 30 000 Kč platí podnik ZP 9 % (2 700 Kč) a SP 24,8 % (7 440 Kč). Celkové mzdové náklady podniku jsou 30 000 + 2 700 + 7 440 = 40 140 Kč.",
+                citace: "mzdové náklady podniku 40 140 Kč (hrubá mzda 30 000 Kč + ZP placené podnikem 2 700 Kč + SP placené podnikem 7 440 Kč)."
+            },
+            {
+                kategorie: "Pracovní neschopnost a nemocenská",
+                otazka: "Jak je zabezpečen zaměstnanec v prvních 14 dnech dočasné pracovní neschopnosti?",
+                moznosti: [
+                    "Podnik mu vyplácí náhradu mzdy pouze za pracovní dny; náhrada se nezdaňuje a neodvádí se ZP a SP.",
+                    "OSSZ mu vyplácí dávky nemocenského pojištění za kalendářní dny; dávky podléhají dani i pojistnému.",
+                    "Podnik mu vyplácí plnou hrubou mzdu za všechny kalendářní dny; mzda se standardně zdaňuje 15 %.",
+                    "Zdravotní pojišťovna mu vyplácí náhradu za pracovní dny; odvede se z ní pouze zdravotní pojištění."
+                ],
+                spravnaIndex: 0,
+                vysvetleni: "V prvních 14 kalendářních dnech pracovní neschopnosti vyplácí náhradu mzdy zaměstnavatel (podnik), a to pouze za pracovní dny. Tato náhrada se nezdaňuje ani nepodléhá odvodům ZP a SP.",
+                citace: "Prvních 14 dní pracovní neschopnosti: Náhradu mzdy vyplácí podnik, pouze za pracovní dny. Nezdaňuje se, neodvádí se z ní ZP a SP."
+            },
+            {
+                kategorie: "Pracovní neschopnost a nemocenská",
+                otazka: "Kdo a za jaké dny vyplácí zaměstnanci peněžité dávky od 15. kalendářního dne pracovní neschopnosti?",
+                moznosti: [
+                    "Od 15. dne vyplácí Okresní správa sociálního zabezpečení (OSSZ) dávky nemocenského za kalendářní dny.",
+                    "Od 15. dne vyplácí zaměstnavatel (podnik) náhradu mzdy z vlastních nákladů pouze za pracovní dny.",
+                    "Od 15. dne vyplácí příslušná zdravotní pojišťovna dávky nemocenského pojištění za pracovní dny.",
+                    "Od 15. dne vyplácí Úřad práce náhradu ušlého výdělku podle průměrné mzdy za kalendářní dny."
+                ],
+                spravnaIndex: 0,
+                vysvetleni: "Od 15. kalendářního dne pracovní neschopnosti přebírá výplatu Okresní správa sociálního zabezpečení (OSSZ), která vyplácí dávky nemocenského pojištění za všechny kalendářní dny.",
+                citace: "Od 15. kalendářního dne: Dávky nemocenského pojištění. Vyplácí OSSZ, za kalendářní dny."
+            },
+            {
+                kategorie: "Účtování mezd na účtu 331",
+                otazka: "Jakými účetními předpisy se podle ZVL účtuje hrubá mzda zaměstnance a náhrada mzdy za PN?",
+                moznosti: [
+                    "Hrubá mzda se účtuje zápisem 521.1 / 331; náhrada mzdy za pracovní neschopnost zápisem 521.2 / 331.",
+                    "Hrubá mzda se účtuje zápisem 331 / 521.1; náhrada mzdy za pracovní neschopnost zápisem 331 / 521.2.",
+                    "Hrubá mzda se účtuje zápisem 524 / 331; náhrada mzdy za pracovní neschopnost zápisem 336.2 / 331.",
+                    "Hrubá mzda se účtuje zápisem 521.1 / 221; náhrada mzdy za pracovní neschopnost zápisem 521.2 / 211."
+                ],
+                spravnaIndex: 0,
+                vysvetleni: "Nárok zaměstnance na hrubou mzdu zvyšuje mzdové náklady a závazek vůči zaměstnancům (521.1 / 331). Náhrada mzdy za PN se účtuje na analytický účet 521.2 / 331.",
+                citace: "Struktura účtu 331 – zaměstnanci: 1. ZVL – HM zaměstnance: 521.1 / 331; 2. ZVL – náhrada mzdy: 521.2 / 331."
+            },
+            {
+                kategorie: "Účtování mezd na účtu 331",
+                otazka: "Jakými účetními zápisy se zachycují srážky ZP a SP zaměstnance a srážka zálohy na daň z příjmů?",
+                moznosti: [
+                    "ZP zaměstnance zápisem 331 / 336.1, SP zaměstnance 331 / 336.2 a záloha na daň zápisem 331 / 342.1.",
+                    "ZP zaměstnance zápisem 524 / 336.1, SP zaměstnance 524 / 336.2 a záloha na daň zápisem 591 / 341.",
+                    "ZP zaměstnance zápisem 336.1 / 331, SP zaměstnance 336.2 / 331 a záloha na daň zápisem 342.1 / 331.",
+                    "ZP zaměstnance zápisem 331 / 221, SP zaměstnance 331 / 211 a záloha na daň zápisem 331 / 343."
+                ],
+                spravnaIndex: 0,
+                vysvetleni: "Srážky ze mzdy zaměstnance snižují závazek podniku vůči zaměstnanci (MD 331) a zakládají závazek vůči zdravotní pojišťovně (336.1), OSSZ (336.2) a finančnímu úřadu (342.1).",
+                citace: "3. ZVL – ZP zaměstnance: 331 / 336.1; 4. ZVL – SP zaměstnance: 331 / 336.2; 5. ZVL – záloha na daň z příjmů: 331 / 342.1."
+            },
+            {
+                kategorie: "Účtování mezd na účtu 331",
+                otazka: "Jak se podle ZVL účtují exekuce (splátky) a pohledávky za stravenky či manko sražené ze mzdy?",
+                moznosti: [
+                    "Exekuce a splátky se účtují zápisem 331 / 379; stravenky či manko zaměstnance zápisem 331 / 335.",
+                    "Exekuce a splátky se účtují zápisem 379 / 331; stravenky či manko zaměstnance zápisem 335 / 331.",
+                    "Exekuce a splátky se účtují zápisem 331 / 364; stravenky či manko zaměstnance zápisem 331 / 648.",
+                    "Exekuce a splátky se účtují zápisem 548 / 379; stravenky či manko zaměstnance zápisem 501 / 335."
+                ],
+                spravnaIndex: 0,
+                vysvetleni: "Srážky ve prospěch třetích osob (exekuce, splátky) se účtují 331 / 379 (Jiné závazky), zatímco úhrada pohledávek podniku za zaměstnancem (stravenky, manko) 331 / 335.",
+                citace: "7. ZVL – exekuce, splátky … 331 / 379; 8. ZVL – stravenky, manko … 331 / 335."
+            },
+            {
+                kategorie: "Účtování mezd na účtu 331",
+                otazka: "Jakým účetním zápisem se zachytí výplata mzdy a náhrady mzdy z běžného účtu nebo pokladny?",
+                moznosti: [
+                    "Výplata se účtuje zápisem 331 / 221 (při převodu z běžného účtu) nebo 331 / 211 (při výplatě v hotovosti).",
+                    "Výplata se účtuje zápisem 221 / 331 (při převodu z běžného účtu) nebo 211 / 331 (při výplatě v hotovosti).",
+                    "Výplata se účtuje zápisem 521 / 221 (při převodu z běžného účtu) nebo 521 / 211 (při výplatě v hotovosti).",
+                    "Výplata se účtuje zápisem 335 / 221 (při převodu z běžného účtu) nebo 335 / 211 (při výplatě v hotovosti)."
+                ],
+                spravnaIndex: 0,
+                vysvetleni: "Výplatou mzdy a náhrady mzdy zaniká závazek účetní jednotky vůči zaměstnancům (MD 331) a ubývají peněžní prostředky na běžném účtu (Dal 221) nebo v pokladně (Dal 211).",
+                citace: "9. VBÚ – výplata mzdy: 331 / 221 (211); 10. VBÚ – náhrada mzdy: 331 / 221 (211)."
+            },
+            {
+                kategorie: "Daň z příjmů zaměstnance",
+                otazka: "Jak se zaokrouhluje základ pro výpočet měsíční zálohy na daň z příjmů a samotná vypočtená záloha?",
+                moznosti: [
+                    "Základ daně (HM) se zaokrouhluje na stokoruny nahoru; vypočtená záloha na daň na koruny nahoru.",
+                    "Základ daně (HM) se zaokrouhluje na stokoruny dolů; vypočtená záloha na daň na koruny dolů.",
+                    "Základ daně (HM) se zaokrouhluje na tisíce dolů; vypočtená záloha na daň matematicky na koruny.",
+                    "Základ daně (HM) se nezaokrouhluje vůbec; vypočtená záloha na daň se zaokrouhluje na desetikoruny."
+                ],
+                spravnaIndex: 0,
+                vysvetleni: "Při měsíčním výpočtu mzdy se základ pro výpočet zálohy na daň z příjmů zaokrouhluje na stokoruny nahoru a výsledná vypočtená záloha (15 %) na celé koruny nahoru.",
+                citace: "Základ pro výpočet zálohy DzP (HM) … zaokrouhluje se na stokoruny nahoru. Vypočtená záloha na DzP … zaokrouhluje se na koruny nahoru."
+            },
+            {
+                kategorie: "Prohlášení k dani a slevy",
+                otazka: "Jakou výhodu má zaměstnanec, který u zaměstnavatele podepsal Prohlášení k dani?",
+                moznosti: [
+                    "Může si měsíční zálohu na daň snížit o slevy (např. 2 570 Kč na poplatníka) a žádat roční zúčtování.",
+                    "Nemusí ze své hrubé mzdy odvádět sociální ani zdravotní pojištění až do výše průměrné mzdy v ČR.",
+                    "Jeho hrubá mzda se zdaňuje nižší sazbou 10 % a zaměstnavatel mu automaticky zdvojnásobí stravenky.",
+                    "Může uplatnit slevu na manžela či manželku každý měsíc přímo při výpočtu své čisté mzdy."
+                ],
+                spravnaIndex: 0,
+                vysvetleni: "Podpis Prohlášení k dani umožňuje zaměstnanci uplatňovat měsíční slevy na dani (základní sleva na poplatníka 2 570 Kč/měsíc, invalidita, ZTP/P, děti) a po skončení roku požádat o roční zúčtování záloh.",
+                citace: "Zaměstnanec podepsal prohlášení k dani: Od zálohy se odečítají slevy … např.: základní sleva na poplatníka (2 570,- Kč / měsíc), na invaliditu, na ZTP/P, děti …"
+            },
+            {
+                kategorie: "Prohlášení k dani a slevy",
+                otazka: "Kdy může zaměstnanec uplatnit slevu na manžela (manželku) a co nastane, když prohlášení nepodepíše?",
+                moznosti: [
+                    "Slevu na manžela uplatní až při ročním zúčtování; bez podpisu prohlášení nelze uplatnit žádné slevy.",
+                    "Slevu na manžela uplatní každý měsíc v roce; bez podpisu prohlášení uplatní jen slevu na poplatníka.",
+                    "Slevu na manžela uplatní v prvním měsíci roku; bez podpisu prohlášení se daň zvyšuje na sazbu 23 %.",
+                    "Slevu na manžela uplatní pouze u dohod DPP; bez podpisu prohlášení se neodvádí zdravotní pojištění."
+                ],
+                spravnaIndex: 0,
+                vysvetleni: "Sleva na manžela (manželku) se neuplatňuje měsíčně, ale až při ročním zúčtování záloh. Pokud zaměstnanec prohlášení nepodepsal, nemůže si zálohu na daň snížit o slevy.",
+                citace: "Sleva na manžela (manželku) – při ročním zúčtování záloh. Zaměstnanec nepodepsal prohlášení k dani: Nemůže si zálohu na DzP snížit o slevy na dani."
+            },
+            {
+                kategorie: "Roční vyúčtování záloh na daň",
+                otazka: "Jaký je postup při ročním vyúčtování záloh na daň z příjmů zaměstnance po skončení roku?",
+                moznosti: [
+                    "Roční hrubý příjem – nezdanitelné části (§ 15) = upravený ZD; daň (15 %) – slevy se porovná se zálohami.",
+                    "Roční čistý příjem + slevy na dani = upravený ZD; daň (21 %) – nezdanitelné části se odečte z mezd.",
+                    "Roční hrubý příjem – zdravotní a sociální pojištění = upravený ZD; daň (15 %) se vždy vrací podniku.",
+                    "Roční hrubý příjem + zaměstnanecké výhody do limitu = upravený ZD; daň (23 %) se srazí v lednu."
+                ],
+                spravnaIndex: 0,
+                vysvetleni: "Při ročním zúčtování se od ročního hrubého příjmu odečtou nezdanitelné části (§ 15 ZDP), vypočte se 15% daň, odečtou roční slevy a výsledná daň se porovná se zaplacenými zálohami (vznikne přeplatek či nedoplatek).",
+                citace: "Roční hrubý příjem – nezdanitelné části (par. 15 ZDP) = upravený daňový základ. Upravený daňový základ * 0,15 = roční daň z příjmů. Roční daň – slevy se porovná se zaplacenými zálohami."
+            },
+            {
+                kategorie: "Zaměstnanecké výhody (benefity)",
+                otazka: "Jaký je daňový a odvodový režim nepeněžních zaměstnaneckých výhod (vstupenky, vitamíny, bazén)?",
+                moznosti: [
+                    "Při čerpání do zákonného limitu jsou osvobozeny od daně, ZP i SP; nad limit se započítají do HM.",
+                    "Bez ohledu na výši čerpání jsou vždy osvobozeny od daně i pojistného a snižují hrubou mzdu.",
+                    "Vždy se v plné výši připočítávají k hrubé mzdě a odvádí se z nich daň z příjmů, ZP i SP.",
+                    "Do limitu podléhají pouze zdravotnímu pojištění; nad limit se zdaňují srážkovou daní 15 %."
+                ],
+                spravnaIndex: 0,
+                vysvetleni: "Nepeněžní benefity (stravenky, vstupenky do divadla, permanentky do bazénu, poukazy na vitamíny) jsou do limitu osvobozeny od DzP, ZP i SP. Částka nad limit se zahrnuje do hrubé mzdy.",
+                citace: "Nepeněžní (např. stravenky, vstupenky do divadla, permanentky do bazénu, poukaz na nákup vitamínů …): Čerpání do limitu … osvobozeno od DzP, ZP, SP. Čerpání nad limit … započítáno do HM."
+            },
+            {
+                kategorie: "Zaměstnanecké výhody (benefity)",
+                otazka: "Jaký je rozdíl mezi zdaněním peněžních benefitů (bonusy, prémie) a stravenkového paušálu?",
+                moznosti: [
+                    "Bonusy a prémie se vždy započítají do HM; stravenkový paušál je do limitu osvobozen od daně.",
+                    "Bonusy a prémie jsou do limitu osvobozeny od daně; stravenkový paušál se vždy započítává do HM.",
+                    "Oba typy plnění jsou v plné výši osvobozeny od zdravotního i sociálního pojištění zaměstnance.",
+                    "Oba typy plnění se zdaňují odděleně mimo mzdu sazbou 23 % bez nároku na daňové slevy."
+                ],
+                spravnaIndex: 0,
+                vysvetleni: "Peněžní plnění jako bonusy, prémie či peněžní příspěvek na dovolenou se započítávají do hrubé mzdy (podléhají DzP, ZP, SP). Stravenkový paušál je do stanoveného limitu od daně osvobozen.",
+                citace: "Peněžní: Bonusy, prémie, příspěvek na dovolenou … započítány do HM zaměstnance (Daň z příjmů, ZP, SP). Stravenkový paušál … do limitu (osvobozeno od daně), nad limit (započítáno do HM)."
+            },
+            {
+                kategorie: "Zaměstnanecké výhody (benefity)",
+                otazka: "Proč je z pohledu příkladu ve studijním materiálu poukaz na rekreaci výhodnější než peněžní odměna ke mzdě?",
+                moznosti: [
+                    "Poukaz do limitu nezvyšuje HM, takže zaměstnanec i podnik ušetří na dani z příjmů, ZP a SP.",
+                    "Poukaz na rekreaci snižuje hrubou mzdu zaměstnance, čímž mu vznikne nárok na vyšší dávky OSSZ.",
+                    "Peněžní odměna ke mzdě se zdaňuje vyšší sazbou 23 %, zatímco poukaz pouze sazbou 15 %.",
+                    "Poukaz na rekreaci hradí podniku zpětně finanční úřad formou přímé slevy na dani z příjmů."
+                ],
+                spravnaIndex: 0,
+                vysvetleni: "U poukazu na rekreaci (20 000 Kč) získá zaměstnanec celkový příjem 51 930 Kč a podnik má náklady 73 520 Kč. Při vyplacení stejné částky jako odměny ke mzdě dostane zaměstnanec čistého jen 46 610 Kč a náklady podniku vzrostou na 80 280 Kč kvůli odvodům ZP, SP a daně.",
+                citace: "Poukaz na rekreaci: Příjem zaměstnance = 51 930,- Kč, Náklady podniku = 73 520,- Kč. Odměna ke mzdě: Čistá mzda = 46 610,- Kč, Náklady podniku = 80 280,- Kč. Poukaz je výhodnější pro oba."
+            },
+            {
+                kategorie: "Zaměstnanecké výhody (benefity)",
+                otazka: "Jakým způsobem se do hrubé mzdy zaměstnance promítá bezplatné používání služebního auta i pro soukromé účely?",
+                moznosti: [
+                    "Připočte se 1 % z pořizovací ceny auta měsíčně (u nízkoemisního vozidla pouze 0,5 % z PC).",
+                    "Připočte se 5 % z pořizovací ceny auta měsíčně (u nízkoemisního vozidla pouze 2,5 % z PC).",
+                    "Připočte se 1 % ze zůstatkové ceny auta ročně (u nízkoemisního vozidla pouze 0,5 % ze ZC).",
+                    "Nepřipočítává se nic, protože používání služebního vozidla je vždy osvobozeno od DzP, ZP i SP."
+                ],
+                spravnaIndex: 0,
+                vysvetleni: "Poskytnutí služebního vozidla k soukromým účelům je nepeněžním příjmem zahrnovaným do hrubé mzdy ve výši 1 % z pořizovací ceny vozidla (vč. DPH) měsíčně, u nízkoemisních vozidel 0,5 %.",
+                citace: "Zaměstnanecké výhody, neosvobozené od DzP: Např. používání služebního auta pro soukromé účely: 1 % z PC auta (benzinový, dieselový pohon), 0,5 % z PC auta (nízkoemisní vozidlo)."
+            },
+            {
+                kategorie: "Zaměstnanecké výhody (benefity)",
+                otazka: "Za jakých podmínek je příspěvek zaměstnavatele na spoření na důchod osvobozen od daně?",
+                moznosti: [
+                    "Pokud jej zaměstnavatel posílá přímo penzijní společnosti a nepřekročí stanovený roční limit.",
+                    "Pokud jej zaměstnavatel vyplatí zaměstnanci v hotovosti k výplatě bez omezení roční výše.",
+                    "Pokud zaměstnanec nepodepsal prohlášení k dani a příspěvek nepřesáhne 1 000 Kč za měsíc.",
+                    "Pokud příspěvek hradí ze svého čistého příjmu zaměstnanec a podnik mu jej jen strhává z účtu."
+                ],
+                spravnaIndex: 0,
+                vysvetleni: "Příspěvek na spoření na důchod, který zaměstnavatel posílá přímo penzijní společnosti, je do ročního limitu osvobozen od daně; částka nad limit se započítá do hrubé mzdy.",
+                citace: "Spoření na důchod (zaměstnavatel posílá přímo penzijní společnosti) … do ročního limitu (osvobozeno od daně), příspěvek nad limit (započítání do HM zaměstnance)."
+            },
+            {
+                kategorie: "Způsoby zdanění a dohody (DPP, DPČ)",
+                otazka: "Jaké limity platí pro uplatnění srážkové daně (15 %) bez odvodu ZP a SP u DPP a DPČ (bez prohlášení)?",
+                moznosti: [
+                    "U dohody o provedení práce (DPP) do 12 000 Kč měsíčně; u dohody o pracovní činnosti (DPČ) max. 4 499 Kč.",
+                    "U dohody o provedení práce (DPP) do 10 000 Kč měsíčně; u dohody o pracovní činnosti (DPČ) max. 3 999 Kč.",
+                    "U dohody o provedení práce (DPP) do 15 000 Kč měsíčně; u dohody o pracovní činnosti (DPČ) max. 5 000 Kč.",
+                    "U dohody o provedení práce (DPP) do 4 499 Kč měsíčně; u dohody o pracovní činnosti (DPČ) max. 12 000 Kč."
+                ],
+                spravnaIndex: 0,
+                vysvetleni: "Podle studijního materiálu se srážková daň 15 % bez odvodu ZP a SP uplatní u DPP při mzdě do 12 000 Kč a u DPČ při mzdě maximálně 4 499 Kč.",
+                citace: "Srážková daň (15 %): Dohody o provedení práce … mzda do 12 000,- Kč, neplatí se ZP a SP. Dohoda o pracovní činnosti … mzda max. 4 499,- Kč, neplatí se ZP a SP."
+            },
+            {
+                kategorie: "Progresivní zdanění vysokých příjmů",
+                otazka: "Jakou sazbou se v roce 2026 zdaňuje část hrubé mzdy zaměstnance přesahující trojnásobek průměrné mzdy?",
+                moznosti: [
+                    "Částka nad 146 901 Kč (3× průměrná mzda 48 967 Kč) se zdaňuje zvýšenou sazbou daně ve výši 23 %.",
+                    "Částka nad 146 901 Kč (3× průměrná mzda 48 967 Kč) se zdaňuje zvýšenou sazbou daně ve výši 19 %.",
+                    "Částka nad 195 868 Kč (4× průměrná mzda 48 967 Kč) se zdaňuje zvýšenou sazbou daně ve výši 25 %.",
+                    "Celá hrubá mzda od první koruny se u takového zaměstnance zdaňuje jednotnou sazbou ve výši 23 %."
+                ],
+                spravnaIndex: 0,
+                vysvetleni: "Pro rok 2026 činí průměrná mzda 48 967 Kč. Částka hrubé mzdy přesahující její trojnásobek (> 146 901 Kč) podléhá vyšší sazbě daně z příjmů ve výši 23 %.",
+                citace: "Zdanění zaměstnanců s HM nad trojnásobek průměrné mzdy: Částka > 146 901,- Kč … 23 %. Průměrná mzda 2026 … 48 967,- Kč."
+            },
+            {
+                kategorie: "Pohledávky za zaměstnanci (účet 335)",
+                otazka: "Jakým účetním předpisem se účtuje předpis manka k úhradě zaměstnanci?",
+                moznosti: [
+                    "Účetním předpisem 335 / 648 (Pohledávky za zaměstnanci / Ostatní provozní výnosy).",
+                    "Účetním předpisem 549 / 335 (Manka a škody z provozní činnosti / Pohledávky za zaměstnanci).",
+                    "Účetním předpisem 331 / 648 (Zaměstnanci / Ostatní provozní výnosy z provozní činnosti).",
+                    "Účetním předpisem 335 / 211 (Pohledávky za zaměstnanci / Peněžní prostředky v pokladně)."
+                ],
+                spravnaIndex: 0,
+                vysvetleni: "Předepsání náhrady manka k úhradě odpovědnému zaměstnanci zakládá pohledávku za zaměstnancem (MD 335) a provozní výnos podniku (Dal 648).",
+                citace: "Ostatní pohledávky vůči zaměstnancům: Předpis manka k úhradě … 335 / 648."
+            },
+            {
+                kategorie: "Pohledávky za zaměstnanci (účet 335)",
+                otazka: "Jak se účtuje výplata zálohy zaměstnanci na služební cestu nebo na nákup drobného materiálu v hotovosti?",
+                moznosti: [
+                    "Účetním předpisem 335 / 211 (Pohledávky za zaměstnanci / Peněžní prostředky v pokladně).",
+                    "Účetním předpisem 512 / 211 (Cestovné v provozní činnosti / Peněžní prostředky v pokladně).",
+                    "Účetním předpisem 211 / 335 (Peněžní prostředky v pokladně / Pohledávky za zaměstnanci).",
+                    "Účetním předpisem 331 / 211 (Závazky vůči zaměstnancům / Peněžní prostředky v pokladně)."
+                ],
+                spravnaIndex: 0,
+                vysvetleni: "Poskytnutí zálohy zaměstnanci na pracovní cestu či drobný nákup v hotovosti není ještě nákladem, ale pohledávkou za zaměstnancem do doby vyúčtování (335 / 211).",
+                citace: "Výplata zálohy na služební cestu … 335 / 211. Výplata zálohy na nákup drobného materiálu v obchodě … 335 / 211."
+            },
+            {
+                kategorie: "Pohledávky za zaměstnanci (účet 335)",
+                otazka: "Jakým účetním zápisem se zachytí poskytnutí půjčky zaměstnanci z běžného účtu nebo pokladny?",
+                moznosti: [
+                    "Účetním předpisem 335 / 221 při převodu z běžného účtu, nebo 335 / 211 při výplatě v hotovosti.",
+                    "Účetním předpisem 355 / 221 při převodu z běžného účtu, nebo 355 / 211 při výplatě v hotovosti.",
+                    "Účetním předpisem 221 / 335 při převodu z běžného účtu, nebo 211 / 335 při výplatě v hotovosti.",
+                    "Účetním předpisem 562 / 221 při převodu z běžného účtu, nebo 562 / 211 při výplatě v hotovosti."
+                ],
+                spravnaIndex: 0,
+                vysvetleni: "Půjčka poskytnutá zaměstnanci se eviduje na účtu 335 – Pohledávky za zaměstnanci souvztažně s úbytkem peněz na běžném účtu (221) nebo v pokladně (211).",
+                citace: "Půjčky zaměstnancům … 335 / 221 (211)."
+            },
+            {
+                kategorie: "Pohledávky za zaměstnanci (účet 335)",
+                otazka: "Jakými dvěma účetními předpisy se účtuje prodej vlastních firemních výrobků zaměstnanci na fakturu/předpis?",
+                moznosti: [
+                    "Cena výrobků bez DPH zápisem 335 / 601 a příslušná daň z přidané hodnoty zápisem 335 / 343.",
+                    "Cena výrobků bez DPH zápisem 331 / 601 a příslušná daň z přidané hodnoty zápisem 331 / 343.",
+                    "Cena výrobků bez DPH zápisem 335 / 604 a příslušná daň z přidané hodnoty zápisem 343 / 335.",
+                    "Cena výrobků bez DPH zápisem 311 / 601 a příslušná daň z přidané hodnoty zápisem 343 / 311."
+                ],
+                spravnaIndex: 0,
+                vysvetleni: "Prodej vlastních výrobků zaměstnanci zakládá pohledávku na účtu 335 za prodejní cenu (tržba za vlastní výrobky 335 / 601) i za DPH na výstupu (335 / 343).",
+                citace: "Nákup firemních výrobků: 335 / 601 (cena bez DPH) a 335 / 343 (DPH)."
+            },
+            {
+                kategorie: "Pohledávky ke společníkům (účet 355)",
+                otazka: "Jakým účetním předpisem se účtuje poskytnutí půjčky společníkovi z běžného účtu společnosti?",
+                moznosti: [
+                    "Účetním předpisem 355 / 221 (Ostatní pohledávky za společníky / Peněžní prostředky na BÚ).",
+                    "Účetním předpisem 335 / 221 (Pohledávky za zaměstnanci / Peněžní prostředky na BÚ).",
+                    "Účetním předpisem 365 / 221 (Ostatní závazky ke společníkům / Peněžní prostředky na BÚ).",
+                    "Účetním předpisem 221 / 355 (Peněžní prostředky na BÚ / Ostatní pohledávky za společníky)."
+                ],
+                spravnaIndex: 0,
+                vysvetleni: "Půjčka poskytnutá společníkovi obchodní společnosti se účtuje na aktivní účet 355 – Ostatní pohledávky za společníky zápisem 355 / 221.",
+                citace: "Pohledávky ke společníkům: Půjčka společníkovi … 355 / 221."
+            },
+            {
+                kategorie: "Pohledávky ke společníkům (účet 355)",
+                otazka: "Jakým účetním zápisem se účtuje předpis úroků z půjčky poskytnuté společníkovi?",
+                moznosti: [
+                    "Účetním předpisem 355 / 662 (Ostatní pohledávky za společníky / Úroky ve finančních výnosech).",
+                    "Účetním předpisem 355 / 562 (Ostatní pohledávky za společníky / Úroky ve finančních nákladech).",
+                    "Účetním předpisem 662 / 355 (Úroky ve finančních výnosech / Ostatní pohledávky za společníky).",
+                    "Účetním předpisem 335 / 662 (Pohledávky za zaměstnanci / Úroky ve finančních výnosech)."
+                ],
+                spravnaIndex: 0,
+                vysvetleni: "Předpis úroků, které má společník uhradit společnosti ze zapůjčených prostředků, zvyšuje pohledávku za společníkem (MD 355) a představuje finanční výnos (Dal 662).",
+                citace: "Úroky z půjčky … 355 / 662."
+            },
+            {
+                kategorie: "Pohledávky ke společníkům (účet 355)",
+                otazka: "Jakým účetním předpisem se zachytí splacení půjčky a předepsaných úroků společníkem na běžný účet?",
+                moznosti: [
+                    "Účetním předpisem 221 / 355 (Peněžní prostředky na BÚ / Ostatní pohledávky za společníky).",
+                    "Účetním předpisem 355 / 221 (Ostatní pohledávky za společníky / Peněžní prostředky na BÚ).",
+                    "Účetním předpisem 221 / 662 (Peněžní prostředky na BÚ / Úroky ve finančních výnosech).",
+                    "Účetním předpisem 221 / 364 (Peněžní prostředky na BÚ / Závazky ke společníkům ze zisku)."
+                ],
+                spravnaIndex: 0,
+                vysvetleni: "Úhrada jistiny půjčky i úroků společníkem zvýší stav peněžních prostředků na běžném účtu (MD 221) a sníží pohledávku za společníkem (Dal 355).",
+                citace: "Splacení půjčky a úroků … 221 / 355."
+            },
+            {
+                kategorie: "Závazky ke společníkům (účet 364)",
+                otazka: "Jakými účetními předpisy se účtuje přiznání podílu na zisku společníkům a srážková daň u zdroje?",
+                moznosti: [
+                    "Přiznání podílu na zisku zápisem 431 / 364; srážková daň u zdroje zápisem 364 / 342.",
+                    "Přiznání podílu na zisku zápisem 364 / 431; srážková daň u zdroje zápisem 342 / 364.",
+                    "Přiznání podílu na zisku zápisem 521 / 364; srážková daň u zdroje zápisem 364 / 341.",
+                    "Přiznání podílu na zisku zápisem 431 / 355; srážková daň u zdroje zápisem 355 / 342."
+                ],
+                spravnaIndex: 0,
+                vysvetleni: "Rozdělení zisku ve prospěch podílů společníků se účtuje 431 / 364. Z přiznaných podílů se srazí srážková daň u zdroje, což sníží závazek vůči společníkům (364 / 342).",
+                citace: "Závazky ke společníkům při rozdělování zisku: Přiznání podílu na zisku … 431 / 364. Srážková daň u zdroje … 364 / 342."
+            },
+            {
+                kategorie: "Závazky ke společníkům (účet 364)",
+                otazka: "Jakými účetními zápisy se zachytí vyplacení podílů na zisku po zdanění a odvod srážkové daně FÚ?",
+                moznosti: [
+                    "Vyplacení podílů po zdanění zápisem 364 / 221; odvod srážkové daně finančnímu úřadu 342 / 221.",
+                    "Vyplacení podílů po zdanění zápisem 221 / 364; odvod srážkové daně finančnímu úřadu 221 / 342.",
+                    "Vyplacení podílů po zdanění zápisem 331 / 221; odvod srážkové daně finančnímu úřadu 341 / 221.",
+                    "Vyplacení podílů po zdanění zápisem 364 / 211; odvod srážkové daně finančnímu úřadu 336 / 221."
+                ],
+                spravnaIndex: 0,
+                vysvetleni: "Výplata čistých podílů na zisku společníkům se účtuje 364 / 221 a odvod sražené daně finančnímu úřadu z běžného účtu se účtuje předpisem 342 / 221.",
+                citace: "Vyplacení podílů po zdanění … 364 / 221. Odvod daně FÚ … 342 / 221."
+            },
+            {
+                kategorie: "Výpočet čisté mzdy v praxi",
+                otazka: "Zaměstnanec má hrubou mzdu 8 000 Kč, náhradu mzdy za PN 11 500 Kč a slevu na dani 2 570 Kč. Kolik činí čistá mzda?",
+                moznosti: [
+                    "Čistá mzda činí 7 072 Kč (HM 8 000 – ZP 360 – SP 568 – daň 0 Kč; náhrada PN se přičte až k výplatě).",
+                    "Čistá mzda činí 18 572 Kč (součet HM 8 000 a náhrady mzdy 11 500 Kč minus ZP 360 Kč a SP 568 Kč).",
+                    "Čistá mzda činí 5 872 Kč (HM 8 000 – ZP 360 – SP 568 – záloha na daň 1 200 Kč bez uplatnění slevy).",
+                    "Čistá mzda činí 17 372 Kč (HM 8 000 + náhrada PN 11 500 – ZP 360 – SP 568 – záloha na daň 1 200 Kč)."
+                ],
+                spravnaIndex: 0,
+                vysvetleni: "Podle schématu účtu 331 se čistá mzda počítá z hrubé mzdy (8 000 – ZP 360 – SP 568 – daň po slevě 0 = 7 072 Kč). Náhrada mzdy za PN (11 500 Kč) se vyplácí samostatně nad rámec čisté mzdy.",
+                citace: "hrubá mzda 8 000 Kč, náhrada mzdy 11 500 Kč, ZP 4,5 % 360,0 Kč, SP 7,1 % 568,0 Kč, záloha na DzP po slevě 0 Kč, čistá mzda 7 072,0 Kč."
+            },
+            {
+                kategorie: "Výpočet čisté mzdy v praxi",
+                otazka: "Zaměstnanec má hrubou mzdu 30 000 Kč, slevu na poplatníka 2 570 Kč a slevu na dítě 1 267 Kč. Jaká je jeho čistá mzda?",
+                moznosti: [
+                    "Čistá mzda činí 25 857 Kč (HM 30 000 Kč – ZP 1 350 Kč – SP 2 130 Kč – záloha na daň po slevě 663 Kč).",
+                    "Čistá mzda činí 22 020 Kč (HM 30 000 Kč – ZP 1 350 Kč – SP 2 130 Kč – záloha na daň před slevou 4 500 Kč).",
+                    "Čistá mzda činí 26 520 Kč (HM 30 000 Kč – ZP 1 350 Kč – SP 2 130 Kč bez odpočtu zálohy na daň 663 Kč).",
+                    "Čistá mzda činí 24 590 Kč (HM 30 000 Kč – ZP 1 350 Kč – SP 2 130 Kč – daň 1 930 Kč bez slevy na dítě)."
+                ],
+                spravnaIndex: 0,
+                vysvetleni: "Záloha na daň činí 15 % z 30 000 Kč = 4 500 Kč. Po odečtení slevy na poplatníka (2 570 Kč) a na dítě (1 267 Kč) je daň po slevě 663 Kč. Čistá mzda = 30 000 – 1 350 – 2 130 – 663 = 25 857 Kč.",
+                citace: "hrubá mzda 30 000 Kč, ZP 1 350 Kč, SP 2 130 Kč, záloha na DzP po slevě 663 Kč, čistá mzda 25 857 Kč."
+            }
+        ];
+
+        // ==========================================
+        // EVENLY AND RANDOMLY DISPERSED ANSWER TARGETS
+        // Sequence of 40 indices containing EXACTLY 10x 0(A), 10x 1(B), 10x 2(C), 10x 3(D)
+        // ==========================================
+        const targetIndices = [
+            2, 0, 3, 1, 3, 0, 2, 1, 0, 3, // Q 1-10  (0:3, 1:2, 2:2, 3:3)
+            1, 2, 0, 3, 2, 1, 3, 0, 1, 2, // Q 11-20 (0:2, 1:3, 2:3, 3:2)
+            0, 3, 1, 2, 1, 0, 3, 2, 3, 0, // Q 21-30 (0:3, 1:2, 2:2, 3:3)
+            2, 1, 0, 3, 2, 1, 0, 3, 1, 2  // Q 31-40 (0:2, 1:3, 2:3, 3:2)
+        ]; // Total: 10x A, 10x B, 10x C, 10x D
+
+        // BUILD SHUFFLED/DISPERSED QUESTIONS DATASET
+        const questions = baseQuestions.map((q, idx) => {
+            const copy = JSON.parse(JSON.stringify(q));
+            const oldCorrect = copy.spravnaIndex;
+            const targetCorrect = targetIndices[idx];
+
+            if (oldCorrect !== targetCorrect) {
+                // Swap options so targetCorrect gets the correct answer string
+                const temp = copy.moznosti[oldCorrect];
+                copy.moznosti[oldCorrect] = copy.moznosti[targetCorrect];
+                copy.moznosti[targetCorrect] = temp;
+                copy.spravnaIndex = targetCorrect;
+            }
+            return copy;
+        });
+
+        // State Variables
+        let userAnswers = new Array(questions.length).fill(null); // stores selected option index (0..3)
+        let activeIndex = 0;
+        let isErrorFilterActive = false;
+        let errorIndices = [];
+        let isSoundMuted = false;
+
+        // Web Audio API Synthesizer
+        let audioCtx = null;
+        function getAudioContext() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            return audioCtx;
+        }
+
+        function playSound(type) {
+            if (isSoundMuted) return;
+            try {
+                const ctx = getAudioContext();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+
+                const now = ctx.currentTime;
+
+                if (type === 'click') {
+                    osc.frequency.setValueAtTime(400, now);
+                    gain.gain.setValueAtTime(0.05, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+                    osc.start(now);
+                    osc.stop(now + 0.05);
+                } else if (type === 'correct') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(523.25, now); // C5
+                    osc.frequency.setValueAtTime(659.25, now + 0.08); // E5
+                    gain.gain.setValueAtTime(0.1, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                    osc.start(now);
+                    osc.stop(now + 0.25);
+                } else if (type === 'wrong') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(220, now); // A3
+                    osc.frequency.setValueAtTime(174.61, now + 0.1); // F3
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+                    osc.start(now);
+                    osc.stop(now + 0.3);
+                } else if (type === 'toggle') {
+                    osc.frequency.setValueAtTime(600, now);
+                    gain.gain.setValueAtTime(0.05, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+                    osc.start(now);
+                    osc.stop(now + 0.08);
+                }
+            } catch(e) {
+                console.log("Audio not supported or blocked");
+            }
+        }
+
+        function toggleSound() {
+            isSoundMuted = !isSoundMuted;
+            document.getElementById('soundIcon').innerText = isSoundMuted ? '🔇' : '🔊';
+            playSound('toggle');
+        }
+
+        // INIT APP
+        window.onload = function() {
+            renderMapGrid();
+            renderQuestion();
+            updateStats();
+            setupKeyboardNav();
+        };
+
+        // RENDER QUESTION MAP (40 SQUARE BUTTONS)
+        function renderMapGrid() {
+            const grid = document.getElementById('questionMapGrid');
+            grid.innerHTML = '';
+
+            const itemsToDisplay = isErrorFilterActive ? errorIndices : Array.from({length: questions.length}, (_, i) => i);
+
+            if (itemsToDisplay.length === 0 && isErrorFilterActive) {
+                grid.innerHTML = `<div class="col-span-full text-center text-xs text-slate-400 py-2">Žádné chyby! 🎉</div>`;
+                return;
+            }
+
+            itemsToDisplay.forEach((qIndex) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                const isCurrent = qIndex === activeIndex;
+                const ans = userAnswers[qIndex];
+                const q = questions[qIndex];
+
+                let bgClass = 'bg-slate-700/80 text-slate-300 hover:bg-slate-600';
+                if (ans !== null) {
+                    if (ans === q.spravnaIndex) {
+                        bgClass = 'bg-emerald-600 text-white hover:bg-emerald-500';
+                    } else {
+                        bgClass = 'bg-rose-600 text-white hover:bg-rose-500';
+                    }
+                }
+
+                let borderClass = 'border border-slate-600/50';
+                if (isCurrent) {
+                    borderClass = 'ring-2 ring-brand-400 ring-offset-2 ring-offset-slate-900 font-extrabold border-brand-400';
+                }
+
+                btn.className = `w-full aspect-square rounded-lg text-xs font-bold transition flex items-center justify-center ${bgClass} ${borderClass}`;
+                btn.innerText = qIndex + 1;
+                btn.onclick = () => {
+                    playSound('click');
+                    activeIndex = qIndex;
+                    renderQuestion();
+                    renderMapGrid();
+                };
+
+                grid.appendChild(btn);
+            });
+        }
+
+        // RENDER ACTIVE QUESTION
+        function renderQuestion() {
+            const q = questions[activeIndex];
+            const currentAnswer = userAnswers[activeIndex];
+
+            document.getElementById('currentQIndexNumber').innerText = activeIndex + 1;
+            document.getElementById('questionCategory').innerText = q.kategorie;
+            document.getElementById('questionText').innerText = q.otazka;
+
+            const container = document.getElementById('optionsContainer');
+            container.innerHTML = '';
+
+            const labels = ['A', 'B', 'C', 'D'];
+
+            q.moznosti.forEach((optionText, optIndex) => {
+                const optBtn = document.createElement('button');
+                optBtn.type = 'button';
+
+                let baseStyles = "w-full text-left p-4 rounded-xl border transition-all duration-200 flex items-start space-x-3 text-sm font-medium relative ";
+                
+                if (currentAnswer === null) {
+                    // Not answered yet
+                    baseStyles += "bg-slate-700/50 hover:bg-slate-700 border-slate-600/80 hover:border-brand-500 text-slate-200 shadow-sm";
+                } else {
+                    // Already answered
+                    if (optIndex === q.spravnaIndex) {
+                        // Correct Option
+                        baseStyles += "bg-emerald-950/80 border-emerald-500 text-emerald-100 ring-1 ring-emerald-500";
+                    } else if (optIndex === currentAnswer) {
+                        // Wrong Option Chosen
+                        baseStyles += "bg-rose-950/80 border-rose-500 text-rose-100 ring-1 ring-rose-500";
+                    } else {
+                        // Other unselected options
+                        baseStyles += "bg-slate-800/40 border-slate-700/60 text-slate-400 opacity-60";
+                    }
+                }
+
+                optBtn.className = baseStyles;
+
+                let iconIndicator = '';
+                if (currentAnswer !== null) {
+                    if (optIndex === q.spravnaIndex) {
+                        iconIndicator = `<span class="ml-auto text-emerald-400 font-bold text-base">✓</span>`;
+                    } else if (optIndex === currentAnswer) {
+                        iconIndicator = `<span class="ml-auto text-rose-400 font-bold text-base">✗</span>`;
+                    }
+                }
+
+                optBtn.innerHTML = `
+                    <span class="inline-flex items-center justify-center w-6 h-6 rounded-md bg-slate-800 text-slate-300 font-mono text-xs font-bold border border-slate-600 flex-shrink-0 mt-0.5">
+                        ${labels[optIndex]}
+                    </span>
+                    <span class="flex-grow pr-2 leading-relaxed">${optionText}</span>
+                    ${iconIndicator}
+                `;
+
+                optBtn.onclick = () => {
+                    if (currentAnswer === null) {
+                        selectOption(optIndex);
+                    }
+                };
+
+                container.appendChild(optBtn);
+            });
+
+            // Explanation box handling
+            const expBox = document.getElementById('explanationBox');
+            if (currentAnswer !== null) {
+                expBox.classList.remove('hidden');
+                document.getElementById('explanationText').innerText = q.vysvetleni;
+                document.getElementById('citationText').innerText = `"${q.citace}"`;
+            } else {
+                expBox.classList.add('hidden');
+            }
+
+            // Navigation buttons enable/disable
+            document.getElementById('prevBtn').disabled = activeIndex === 0;
+            
+            const nextBtn = document.getElementById('nextBtn');
+            if (activeIndex === questions.length - 1) {
+                nextBtn.innerHTML = `<span>Protokol</span> <span>🖨️</span>`;
+            } else {
+                nextBtn.innerHTML = `<span>Další</span> <span>→</span>`;
+            }
+
+            renderMapGrid();
+        }
+
+        // OPTION SELECTION LOGIC
+        function selectOption(optIndex) {
+            userAnswers[activeIndex] = optIndex;
+            const q = questions[activeIndex];
+
+            if (optIndex === q.spravnaIndex) {
+                playSound('correct');
+            } else {
+                playSound('wrong');
+            }
+
+            updateStats();
+            renderQuestion();
+        }
+
+        // STATS & OA GRADING CALCULATION
+        function updateStats() {
+            let correctCount = 0;
+            let wrongCount = 0;
+            let answeredCount = 0;
+            errorIndices = [];
+
+            userAnswers.forEach((ans, i) => {
+                if (ans !== null) {
+                    answeredCount++;
+                    if (ans === questions[i].spravnaIndex) {
+                        correctCount++;
+                    } else {
+                        wrongCount++;
+                        errorIndices.push(i);
+                    }
+                }
+            });
+
+            document.getElementById('statCorrect').innerText = correctCount;
+            document.getElementById('statWrong').innerText = wrongCount;
+
+            const accuracy = answeredCount > 0 ? ((correctCount / answeredCount) * 100).toFixed(1) : '0.0';
+            document.getElementById('statAccuracy').innerText = `${accuracy} %`;
+
+            // Progress bar
+            const totalCount = questions.length;
+            const progressPct = (answeredCount / totalCount) * 100;
+            document.getElementById('progressBar').style.width = `${progressPct}%`;
+            document.getElementById('questionCounterText').innerText = `Otázka ${activeIndex + 1} / ${totalCount}`;
+
+            // Filter button text update
+            document.getElementById('filterBtnText').innerText = `Filtr chyb (${errorIndices.length})`;
+
+            // Calculate OA Grade
+            // OA Scale: 100-90% -> 1, 89-75% -> 2, 74-60% -> 3, 59-45% -> 4, <45% -> 5
+            const totalAccuracyPct = totalCount > 0 ? (correctCount / totalCount) * 100 : 0;
+            let grade = 5;
+            let gradeText = "Nedostatečný";
+            let gradeColor = "text-rose-400 border-rose-400";
+
+            if (totalAccuracyPct >= 90) {
+                grade = 1; gradeText = "1 - Výborný"; gradeColor = "text-emerald-400 border-emerald-400";
+            } else if (totalAccuracyPct >= 75) {
+                grade = 2; gradeText = "2 - Chvalitebný"; gradeColor = "text-blue-400 border-blue-400";
+            } else if (totalAccuracyPct >= 60) {
+                grade = 3; gradeText = "3 - Dobrý"; gradeColor = "text-amber-400 border-amber-400";
+            } else if (totalAccuracyPct >= 45) {
+                grade = 4; gradeText = "4 - Dostatečný"; gradeColor = "text-orange-400 border-orange-400";
+            } else {
+                grade = 5; gradeText = "5 - Nedostatečný"; gradeColor = "text-rose-500 border-rose-500";
+            }
+
+            const badge = document.getElementById('oaGradeBadge');
+            const txt = document.getElementById('oaGradeText');
+
+            if (answeredCount === 0) {
+                badge.innerText = '-';
+                txt.innerText = 'Příprava...';
+                badge.className = "w-10 h-10 rounded-full bg-slate-800 border-2 border-slate-600 flex items-center justify-center font-extrabold text-slate-400 text-lg shadow";
+            } else {
+                badge.innerText = grade;
+                txt.innerText = gradeText;
+                badge.className = `w-10 h-10 rounded-full bg-slate-800 border-2 flex items-center justify-center font-extrabold text-lg shadow ${gradeColor}`;
+            }
+        }
+
+        // NAVIGATION LOGIC
+        function navigateQuestion(direction) {
+            playSound('click');
+
+            if (isErrorFilterActive && errorIndices.length > 0) {
+                const currentPosInErrors = errorIndices.indexOf(activeIndex);
+                if (currentPosInErrors !== -1) {
+                    let nextPos = currentPosInErrors + direction;
+                    if (nextPos >= 0 && nextPos < errorIndices.length) {
+                        activeIndex = errorIndices[nextPos];
+                        renderQuestion();
+                        return;
+                    }
+                }
+            }
+
+            let newIdx = activeIndex + direction;
+
+            if (newIdx < 0) {
+                newIdx = 0;
+            } else if (newIdx >= questions.length) {
+                openPrintModal();
+                return;
+            }
+
+            activeIndex = newIdx;
+            renderQuestion();
+        }
+
+        // RESHUFFLE QUESTIONS
+        function reshuffleQuestions() {
+            playSound('click');
+            // Shuffle questions and reset answers
+            for (let i = questions.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [questions[i], questions[j]] = [questions[j], questions[i]];
+            }
+            userAnswers = new Array(questions.length).fill(null);
+            activeIndex = 0;
+            isErrorFilterActive = false;
+            document.getElementById('filterErrorsBtn').classList.remove('bg-amber-600', 'border-amber-500');
+            renderQuestion();
+            updateStats();
+        }
+
+        // RESTART QUIZ
+        function restartQuiz() {
+            playSound('click');
+            userAnswers = new Array(questions.length).fill(null);
+            activeIndex = 0;
+            isErrorFilterActive = false;
+            document.getElementById('filterErrorsBtn').classList.remove('bg-amber-600', 'border-amber-500');
+            renderQuestion();
+            updateStats();
+        }
+
+        // TOGGLE ERROR FILTER MODE
+        function toggleErrorFilter() {
+            playSound('click');
+            if (errorIndices.length === 0) {
+                alert("Zatím nemáte žádné chybné odpovědi! Skvělá práce.");
+                return;
+            }
+
+            isErrorFilterActive = !isErrorFilterActive;
+            const btn = document.getElementById('filterErrorsBtn');
+
+            if (isErrorFilterActive) {
+                btn.classList.add('bg-amber-600', 'border-amber-500');
+                if (!errorIndices.includes(activeIndex)) {
+                    activeIndex = errorIndices[0];
+                }
+            } else {
+                btn.classList.remove('bg-amber-600', 'border-amber-500');
+            }
+
+            renderQuestion();
+            renderMapGrid();
+        }
+
+        // KEYBOARD SHORTCUTS
+        function setupKeyboardNav() {
+            document.addEventListener('keydown', (e) => {
+                if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+
+                const key = e.key.toUpperCase();
+
+                if (['A', '1'].includes(key)) {
+                    if (userAnswers[activeIndex] === null) selectOption(0);
+                } else if (['B', '2'].includes(key)) {
+                    if (userAnswers[activeIndex] === null) selectOption(1);
+                } else if (['C', '3'].includes(key)) {
+                    if (userAnswers[activeIndex] === null) selectOption(2);
+                } else if (['D', '4'].includes(key)) {
+                    if (userAnswers[activeIndex] === null) selectOption(3);
+                } else if (e.key === 'ArrowLeft') {
+                    if (activeIndex > 0) navigateQuestion(-1);
+                } else if (e.key === 'ArrowRight' || e.key === 'Enter') {
+                    navigateQuestion(1);
+                }
+            });
+        }
+
+        // PRINT PROTOCOL & MODAL LOGIC
+        function openPrintModal() {
+            playSound('click');
+
+            let correctCount = 0;
+            let answeredCount = 0;
+            userAnswers.forEach((ans, i) => {
+                if (ans !== null) {
+                    answeredCount++;
+                    if (ans === questions[i].spravnaIndex) correctCount++;
+                }
+            });
+
+            const pct = questions.length > 0 ? ((correctCount / questions.length) * 100).toFixed(1) : 0;
+            
+            let grade = 5;
+            let gradeLabel = "Nedostatečný";
+            if (pct >= 90) { grade = 1; gradeLabel = "Výborný"; }
+            else if (pct >= 75) { grade = 2; gradeLabel = "Chvalitebný"; }
+            else if (pct >= 60) { grade = 3; gradeLabel = "Dobrý"; }
+            else if (pct >= 45) { grade = 4; gradeLabel = "Dostatečný"; }
+
+            const summaryHTML = `
+                <div class="bg-slate-800 p-4 rounded-xl border border-slate-700 space-y-2">
+                    <div class="flex justify-between items-center">
+                        <span class="text-slate-400">Celkový počet otázek:</span>
+                        <span class="font-bold text-white">${questions.length}</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-slate-400">Zodpovězeno:</span>
+                        <span class="font-bold text-white">${answeredCount} z ${questions.length}</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-slate-400">Správných odpovědí:</span>
+                        <span class="font-bold text-emerald-400">${correctCount}</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-slate-400">Celková úspěšnost:</span>
+                        <span class="font-bold text-brand-300 text-base">${pct} %</span>
+                    </div>
+                    <div class="flex justify-between items-center pt-2 border-t border-slate-700">
+                        <span class="text-slate-300 font-semibold">Klasifikace Obchodní akademie:</span>
+                        <span class="font-extrabold text-amber-400 text-lg">${grade} (${gradeLabel})</span>
+                    </div>
+                </div>
+                <div class="text-xs text-slate-400">
+                    Kliknutím na tlačítko níže vytisknete detailní protokol včetně přehledu všech odpovědí a citací z výukového materiálu.
+                </div>
+            `;
+
+            document.getElementById('protocolPreviewContent').innerHTML = summaryHTML;
+            document.getElementById('printModal').classList.remove('hidden');
+
+            // Generate full printable DOM inside printContainer
+            generatePrintContainer(correctCount, pct, grade, gradeLabel);
+        }
+
+        function closePrintModal() {
+            playSound('click');
+            document.getElementById('printModal').classList.add('hidden');
+        }
+
+        function generatePrintContainer(correctCount, pct, grade, gradeLabel) {
+            const container = document.getElementById('printContainer');
+            const dateStr = new Date().toLocaleDateString('cs-CZ', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+            let questionsListHTML = '';
+            const labels = ['A', 'B', 'C', 'D'];
+
+            questions.forEach((q, idx) => {
+                const userAns = userAnswers[idx];
+                const isCorrect = userAns === q.spravnaIndex;
+                const statusBadge = userAns === null 
+                    ? '<span style="color:#666;">NEZODPOVĚZENO</span>'
+                    : (isCorrect ? '<span style="color:#059669; font-weight:bold;">SPRÁVNĚ</span>' : '<span style="color:#dc2626; font-weight:bold;">CHYBNĚ</span>');
+
+                questionsListHTML += `
+                    <div class="print-card" style="margin-bottom: 16px; padding: 12px; border: 1px solid #e2e8f0; border-radius: 8px;">
+                        <div style="display:flex; justify-content:space-between; margin-bottom: 6px; font-size: 12px; color: #475569;">
+                            <span><strong>Otázka ${idx + 1} z ${questions.length}</strong> | ${q.kategorie}</span>
+                            <span>${statusBadge}</span>
+                        </div>
+                        <div style="font-size: 14px; font-weight: bold; margin-bottom: 8px; color: #0f172a;">${q.otazka}</div>
+                        <div style="font-size: 12px; margin-bottom: 6px;">
+                            ${q.moznosti.map((opt, i) => {
+                                let style = "padding: 4px 8px; margin: 2px 0; border-radius: 4px;";
+                                if (i === q.spravnaIndex) {
+                                    style += " background-color: #d1fae5; color: #065f46; font-weight: bold;";
+                                } else if (i === userAns) {
+                                    style += " background-color: #ffe4e6; color: #9f1239;";
+                                } else {
+                                    style += " color: #475569;";
+                                }
+                                return `<div style="${style}">${labels[i]}) ${opt}</div>`;
+                            }).join('')}
+                        </div>
+                        <div style="font-size: 11px; color: #334155; margin-top: 6px; padding-top: 6px; border-top: 1px dashed #cbd5e1;">
+                            <strong>Citace z materiálu:</strong> "${q.citace}"
+                        </div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = `
+                <div style="border-bottom: 2px solid #0284c7; padding-bottom: 12px; margin-bottom: 20px;">
+                    <h1 style="font-size: 22px; font-weight: bold; color: #0f172a; margin: 0;">TISKOVÝ PROTOKOL TESTU ÚČETNICTVÍ</h1>
+                    <h2 style="font-size: 16px; color: #0284c7; margin: 4px 0 0 0;">Téma: Mzdy, jejich výpočet, zdanění a účtování</h2>
+                    <div style="font-size: 11px; color: #64748b; margin-top: 4px;">Vygenerováno: ${dateStr}</div>
+                </div>
+
+                <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 13px;">
+                    <tr style="background-color: #f8fafc;">
+                        <td style="padding: 8px; border: 1px solid #cbd5e1;"><strong>Celkem otázek:</strong> ${questions.length}</td>
+                        <td style="padding: 8px; border: 1px solid #cbd5e1;"><strong>Správné odpovědi:</strong> ${correctCount}</td>
+                        <td style="padding: 8px; border: 1px solid #cbd5e1;"><strong>Úspěšnost:</strong> ${pct} %</td>
+                        <td style="padding: 8px; border: 1px solid #cbd5e1;"><strong>Známka (OA):</strong> <span style="font-size: 16px; font-weight: bold;">${grade} (${gradeLabel})</span></td>
+                    </tr>
+                </table>
+
+                <h3 style="font-size: 15px; font-weight: bold; margin-bottom: 12px; color: #0f172a;">Detailní přehled otázek a odpovědí:</h3>
+                ${questionsListHTML}
+            `;
+        }
+    </script>
+</body>
+</html>
